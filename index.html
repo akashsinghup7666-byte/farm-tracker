@@ -13,29 +13,44 @@ header{background:#2f5d3a;color:#fff;padding:20px 16px calc(18px + env(safe-area
 h1{margin:0;font-size:23px}header p{margin:5px 0 0;opacity:.9}
 nav{display:flex;gap:7px;overflow:auto;background:#fff;padding:9px;position:sticky;top:81px;z-index:3;border-bottom:1px solid #ddd}
 nav button{border:0;border-radius:9px;padding:10px 13px;white-space:nowrap;background:#eee}nav button.active{background:#2f5d3a;color:#fff}
-main{max-width:900px;margin:auto;padding:14px}.page{display:none}.page.active{display:block}
+main{max-width:950px;margin:auto;padding:14px}.page{display:none}.page.active{display:block}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.card,form{background:#fff;border:1px solid #e0e3df;border-radius:13px;padding:14px;box-shadow:0 2px 8px #00000008}
 .metric{font-size:23px;font-weight:700;margin-top:6px}.muted{color:#687068;font-size:12px}
 label{display:block;font-weight:600;font-size:12px;margin:9px 0 4px}
 input,select,textarea{width:100%;padding:11px;border:1px solid #cdd2cd;border-radius:8px;font:inherit;background:#fff}textarea{min-height:75px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.btn{border:0;border-radius:9px;padding:11px 15px;background:#2f5d3a;color:#fff;margin-top:12px;font-weight:600}
-.btn.secondary{background:#777}.task{padding:11px;border-left:4px solid #2f5d3a;background:#fff;margin:7px 0;border-radius:7px}
+.btn.secondary{background:#777}.btn.danger{background:#a33}.task{padding:11px;border-left:4px solid #2f5d3a;background:#fff;margin:7px 0;border-radius:7px}
 table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:12px}th{background:#eef1ed}
 .bar{height:12px;background:#ddd;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:#2f5d3a}
-.install{background:#fff4d6;border:1px solid #e5ca77;border-radius:12px;padding:12px;margin-bottom:12px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#f4f6f3}
+.loginbox{width:min(420px,100%);background:white;padding:22px;border-radius:16px;border:1px solid #ddd}
+.status{padding:10px;border-radius:8px;margin:10px 0;background:#eef1ed;font-size:13px}.error{background:#ffe7e7;color:#8b2222}
+.hidden{display:none!important}@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
-<header><h1>🍄 My Mushroom Farm</h1><p>Personal Button Mushroom Farm • Batch 001</p></header>
+<div id="login">
+  <div class="loginbox">
+    <h1>🍄 My Mushroom Farm</h1>
+    <p class="muted">Cloud-connected farm tracker</p>
+    <div id="authStatus" class="status hidden"></div>
+    <form id="authForm">
+      <label>Email</label><input id="email" type="email" required autocomplete="email">
+      <label>Password</label><input id="password" type="password" required autocomplete="current-password">
+      <button class="btn" id="loginBtn">Login</button>
+      <button type="button" class="btn secondary" id="signupBtn">Create account</button>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+<header><h1>🍄 My Mushroom Farm</h1><p id="userLine">Cloud connected • Batch 001</p></header>
 <nav>
 <button class="tab active" data-page="dashboard">Dashboard</button><button class="tab" data-page="diary">Diary</button>
 <button class="tab" data-page="harvest">Harvest</button><button class="tab" data-page="expenses">Expenses</button>
 <button class="tab" data-page="buyers">Buyers</button><button class="tab" data-page="settings">Settings</button>
 </nav>
 <main>
-<div class="install">📱 <b>iPhone:</b> open this app in Safari → Share → <b>Add to Home Screen</b>. Once installed, it opens like an app.</div>
-
 <section id="dashboard" class="page active"><h2>Dashboard</h2>
 <div class="grid">
 <div class="card"><div class="muted">Bags</div><div class="metric" id="bags">400</div></div>
@@ -73,35 +88,62 @@ table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:8px;bord
 
 <section id="settings" class="page"><h2>⚙️ Batch Settings</h2><form id="sf"><div class="row">
 <div><label>Batch name</label><input id="sn"></div><div><label>Bags</label><input id="sb" type="number"></div><div><label>Start date</label><input id="ss" type="date"></div><div><label>Target yield kg/bag</label><input id="sy" type="number" step=".01"></div></div>
-<button class="btn">Save settings</button><button type="button" class="btn secondary" id="export">Export backup</button>
-</form><p class="muted">Data is stored on this device. Export a backup regularly. Cloud sync can be added in a future version.</p></section>
+<button class="btn">Save settings</button><button type="button" class="btn secondary" id="logout">Log out</button>
+</form><p class="muted">Your records are stored in your Supabase cloud database and are protected by your RLS policies.</p></section>
 </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const KEY="mushroomFarmPWA";
-let D=JSON.parse(localStorage.getItem(KEY)||"null")||{batch:{name:"Batch 001",bags:400,start:new Date().toISOString().slice(0,10),yield:.8},diary:[],harvest:[],expenses:[],buyers:[]};
+const SUPABASE_URL="https://hypmzmeklgdgqduuaxii.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_YimrkrDarjZtJtSwSCpm0w__a-qDHIq";
+const sbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let USER=null,BATCH=null;
 const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
-function save(){localStorage.setItem(KEY,JSON.stringify(D));render()}
 function money(n){return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2})}
-function table(head,rows){if(!rows.length)return '<div class="card muted">No records yet.</div>';return '<div style="overflow:auto"><table><thead><tr>'+head.map(x=>"<th>"+x+"</th>").join("")+'</tr></thead><tbody>'+rows.map(r=>"<tr>"+r.map(x=>"<td>"+String(x??"").replaceAll("<","&lt;")+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>"}
-document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.page).classList.add("active");});
-["dd","hd","ed"].forEach(x=>$(x).value=today());
-$("df").onsubmit=e=>{e.preventDefault();D.diary.unshift({date:dd.value,temp:dt.value,hum:dh.value,bags:db.value,condition:dc.value,water:dw.value,problem:dp.value,notes:dn.value});e.target.reset();dd.value=today();save()};
-$("hf").onsubmit=e=>{e.preventDefault();D.harvest.unshift({date:hd.value,kg:+hk.value,price:+hp.value,buyer:hb.value});e.target.reset();hd.value=today();save()};
-$("ef").onsubmit=e=>{e.preventDefault();D.expenses.unshift({date:ed.value,cat:ec.value,amount:+ea.value,note:en.value});e.target.reset();ed.value=today();save()};
-$("bf").onsubmit=e=>{e.preventDefault();D.buyers.unshift({name:bn.value,phone:bp.value,type:bt.value,note:bo.value});e.target.reset();save()};
-$("sf").onsubmit=e=>{e.preventDefault();D.batch={name:sn.value,bags:+sb.value,start:ss.value,yield:+sy.value};save();alert("Saved")};
-$("export").onclick=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:"application/json"}));a.download="mushroom-farm-backup.json";a.click()};
-function render(){
-let kg=D.harvest.reduce((s,x)=>s+x.kg,0),sales=D.harvest.reduce((s,x)=>s+x.kg*x.price,0),cost=D.expenses.reduce((s,x)=>s+x.amount,0);
-let day=Math.max(1,Math.floor((new Date()-new Date(D.batch.start+"T00:00:00"))/86400000)+1),target=D.batch.bags*D.batch.yield,pct=target?Math.min(100,kg/target*100):0;
-$("bags").textContent=D.batch.bags+" bags";$("day").textContent="Day "+day;$("kg").textContent=kg.toFixed(2)+" kg";$("sales").textContent=money(sales);$("cost").textContent=money(cost);$("profit").textContent=money(sales-cost);$("bar").style.width=pct+"%";$("targetText").textContent=kg.toFixed(2)+" / "+target.toFixed(2)+" kg ("+pct.toFixed(0)+"%)";
-$("diaryTable").innerHTML=table(["Date","Temp","Humidity","Bags","Condition","Problem"],D.diary.map(x=>[x.date,x.temp?x.temp+"°C":"",x.hum?x.hum+"%":"",x.bags,x.condition,x.problem]));
-$("harvestTable").innerHTML=table(["Date","Kg","₹/kg","Sale","Buyer"],D.harvest.map(x=>[x.date,x.kg.toFixed(2),money(x.price),money(x.kg*x.price),x.buyer]));
-$("expenseTable").innerHTML=table(["Date","Category","Amount","Note"],D.expenses.map(x=>[x.date,x.cat,money(x.amount),x.note]));
-$("buyerTable").innerHTML=table(["Name","Phone","Type","Notes"],D.buyers.map(x=>[x.name,x.phone,x.type,x.note]));
-sn.value=D.batch.name;sb.value=D.batch.bags;ss.value=D.batch.start;sy.value=D.batch.yield;
+function showStatus(msg,error=false){$("authStatus").textContent=msg;$("authStatus").className="status"+(error?" error":"");$("authStatus").classList.remove("hidden")}
+function esc(x){return String(x??"").replaceAll("<","&lt;").replaceAll(">","&gt;")}
+function table(head,rows){if(!rows.length)return '<div class="card muted">No records yet.</div>';return '<div style="overflow:auto"><table><thead><tr>'+head.map(x=>"<th>"+x+"</th>").join("")+'</tr></thead><tbody>'+rows.map(r=>"<tr>"+r.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>"}
+async function ensureBatch(){
+ let {data,error}=await sbClient.from("batches").select("*").eq("user_id",USER.id).order("created_at",{ascending:true}).limit(1);
+ if(error) throw error;
+ if(data.length){BATCH=data[0];return}
+ let {data:n,error:e}=await sbClient.from("batches").insert({user_id:USER.id,name:"Batch 001",bags:400,start_date:today(),target_yield:.8}).select().single();
+ if(e) throw e; BATCH=n;
 }
-if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
-render();
+async function load(){
+ await ensureBatch();
+ const [di,ha,ex,bu]=await Promise.all([
+  sbClient.from("diary").select("*").eq("user_id",USER.id).eq("batch_id",BATCH.id).order("entry_date",{ascending:false}),
+  sbClient.from("harvests").select("*").eq("user_id",USER.id).eq("batch_id",BATCH.id).order("harvest_date",{ascending:false}),
+  sbClient.from("expenses").select("*").eq("user_id",USER.id).eq("batch_id",BATCH.id).order("expense_date",{ascending:false}),
+  sbClient.from("buyers").select("*").eq("user_id",USER.id).order("created_at",{ascending:false})
+ ]);
+ for(const r of [di,ha,ex,bu]) if(r.error) throw r.error;
+ const diary=di.data||[], harvest=ha.data||[], expenses=ex.data||[], buyers=bu.data||[];
+ let kg=harvest.reduce((s,x)=>s+Number(x.quantity_kg),0),sales=harvest.reduce((s,x)=>s+Number(x.quantity_kg)*Number(x.price_per_kg),0),cost=expenses.reduce((s,x)=>s+Number(x.amount),0);
+ let day=Math.max(1,Math.floor((new Date()-new Date(BATCH.start_date+"T00:00:00"))/86400000)+1),target=Number(BATCH.bags)*Number(BATCH.target_yield||.8),pct=target?Math.min(100,kg/target*100):0;
+ $("bags").textContent=BATCH.bags+" bags";$("day").textContent="Day "+day;$("kg").textContent=kg.toFixed(2)+" kg";$("sales").textContent=money(sales);$("cost").textContent=money(cost);$("profit").textContent=money(sales-cost);$("bar").style.width=pct+"%";$("targetText").textContent=kg.toFixed(2)+" / "+target.toFixed(2)+" kg ("+pct.toFixed(0)+"%)";
+ $("diaryTable").innerHTML=table(["Date","Temp","Humidity","Bags","Condition","Problem"],diary.map(x=>[x.entry_date,x.temperature?x.temperature+"°C":"",x.humidity?x.humidity+"%":"",x.bags_checked||"",x.condition||"",x.problem||""]));
+ $("harvestTable").innerHTML=table(["Date","Kg","₹/kg","Sale","Buyer"],harvest.map(x=>[x.harvest_date,Number(x.quantity_kg).toFixed(2),money(x.price_per_kg),money(Number(x.quantity_kg)*Number(x.price_per_kg)),x.buyer||""]));
+ $("expenseTable").innerHTML=table(["Date","Category","Amount","Note"],expenses.map(x=>[x.expense_date,x.category,money(x.amount),x.note||""]));
+ $("buyerTable").innerHTML=table(["Name","Phone","Type","Notes"],buyers.map(x=>[x.name,x.phone,x.type,x.notes||""]));
+ $("sn").value=BATCH.name;$("sb").value=BATCH.bags;$("ss").value=BATCH.start_date;$("sy").value=BATCH.target_yield;
+}
+async function startApp(session){
+ USER=session.user;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("userLine").textContent="Cloud connected • "+USER.email;
+ try{await load()}catch(e){alert("Database error: "+e.message)}
+}
+$("authForm").onsubmit=async e=>{e.preventDefault();showStatus("Logging in...");let {data,error}=await sbClient.auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)showStatus(error.message,true);else startApp(data.session)}
+$("signupBtn").onclick=async()=>{showStatus("Creating account...");let {data,error}=await sbClient.auth.signUp({email:$("email").value,password:$("password").value});if(error)showStatus(error.message,true);else if(data.session)startApp(data.session);else showStatus("Account created. If email confirmation is enabled, check your email, confirm the account, then log in.")}
+$("logout").onclick=async()=>{await sbClient.auth.signOut();location.reload()};
+$("df").onsubmit=async e=>{e.preventDefault();let {error}=await sbClient.from("diary").insert({user_id:USER.id,batch_id:BATCH.id,entry_date:$("dd").value,temperature:$("dt").value||null,humidity:$("dh").value||null,bags_checked:$("db").value||null,condition:$("dc").value,watering:$("dw").value,problem:$("dp").value,notes:$("dn").value});if(error)alert(error.message);else{e.target.reset();$("dd").value=today();load()}};
+$("hf").onsubmit=async e=>{e.preventDefault();let {error}=await sbClient.from("harvests").insert({user_id:USER.id,batch_id:BATCH.id,harvest_date:$("hd").value,quantity_kg:Number($("hk").value),price_per_kg:Number($("hp").value),buyer:$("hb").value});if(error)alert(error.message);else{e.target.reset();$("hd").value=today();load()}};
+$("ef").onsubmit=async e=>{e.preventDefault();let {error}=await sbClient.from("expenses").insert({user_id:USER.id,batch_id:BATCH.id,expense_date:$("ed").value,category:$("ec").value,amount:Number($("ea").value),note:$("en").value});if(error)alert(error.message);else{e.target.reset();$("ed").value=today();load()}};
+$("bf").onsubmit=async e=>{e.preventDefault();let {error}=await sbClient.from("buyers").insert({user_id:USER.id,name:$("bn").value,phone:$("bp").value,type:$("bt").value,notes:$("bo").value});if(error)alert(error.message);else{e.target.reset();load()}};
+$("sf").onsubmit=async e=>{e.preventDefault();let {error}=await sbClient.from("batches").update({name:$("sn").value,bags:Number($("sb").value),start_date:$("ss").value,target_yield:Number($("sy").value)}).eq("id",BATCH.id).eq("user_id",USER.id);if(error)alert(error.message);else{await load();alert("Batch settings saved.")}};
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.page).classList.add("active")});
+["dd","hd","ed"].forEach(x=>$(x).value=today());
+sbClient.auth.getSession().then(({data})=>{if(data.session)startApp(data.session)});
 </script>
 </body></html>
