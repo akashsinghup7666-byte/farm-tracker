@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f5d3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>My Mushroom Farm</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f3;color:#202520;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#2f5d3a;color:#fff;padding:20px 16px calc(18px + env(safe-area-inset-top));position:sticky;top:0;z-index:4}
+h1{margin:0;font-size:23px}header p{margin:5px 0 0;opacity:.9}
+nav{display:flex;gap:7px;overflow:auto;background:#fff;padding:9px;position:sticky;top:81px;z-index:3;border-bottom:1px solid #ddd}
+nav button{border:0;border-radius:9px;padding:10px 13px;white-space:nowrap;background:#eee}nav button.active{background:#2f5d3a;color:#fff}
+main{max-width:900px;margin:auto;padding:14px}.page{display:none}.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.card,form{background:#fff;border:1px solid #e0e3df;border-radius:13px;padding:14px;box-shadow:0 2px 8px #00000008}
+.metric{font-size:23px;font-weight:700;margin-top:6px}.muted{color:#687068;font-size:12px}
+label{display:block;font-weight:600;font-size:12px;margin:9px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cdd2cd;border-radius:8px;font:inherit;background:#fff}textarea{min-height:75px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.btn{border:0;border-radius:9px;padding:11px 15px;background:#2f5d3a;color:#fff;margin-top:12px;font-weight:600}
+.btn.secondary{background:#777}.task{padding:11px;border-left:4px solid #2f5d3a;background:#fff;margin:7px 0;border-radius:7px}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:12px}th{background:#eef1ed}
+.bar{height:12px;background:#ddd;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:#2f5d3a}
+.install{background:#fff4d6;border:1px solid #e5ca77;border-radius:12px;padding:12px;margin-bottom:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>🍄 My Mushroom Farm</h1><p>Personal Button Mushroom Farm • Batch 001</p></header>
+<nav>
+<button class="tab active" data-page="dashboard">Dashboard</button><button class="tab" data-page="diary">Diary</button>
+<button class="tab" data-page="harvest">Harvest</button><button class="tab" data-page="expenses">Expenses</button>
+<button class="tab" data-page="buyers">Buyers</button><button class="tab" data-page="settings">Settings</button>
+</nav>
+<main>
+<div class="install">📱 <b>iPhone:</b> open this app in Safari → Share → <b>Add to Home Screen</b>. Once installed, it opens like an app.</div>
+
+<section id="dashboard" class="page active"><h2>Dashboard</h2>
+<div class="grid">
+<div class="card"><div class="muted">Bags</div><div class="metric" id="bags">400</div></div>
+<div class="card"><div class="muted">Farm day</div><div class="metric" id="day">Day 1</div></div>
+<div class="card"><div class="muted">Harvest</div><div class="metric" id="kg">0 kg</div></div>
+<div class="card"><div class="muted">Sales</div><div class="metric" id="sales">₹0</div></div>
+<div class="card"><div class="muted">Expenses</div><div class="metric" id="cost">₹0</div></div>
+<div class="card"><div class="muted">Profit/Loss</div><div class="metric" id="profit">₹0</div></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Target progress</h3><div class="bar"><span id="bar"></span></div><p id="targetText" class="muted"></p></div>
+<div class="card" style="margin-top:12px"><h3>Today's farm checklist</h3>
+<div class="task">🌡️ Check room temperature</div><div class="task">💧 Check humidity/moisture</div>
+<div class="task">🌬️ Check ventilation</div><div class="task">🧼 Check contamination/cleanliness</div>
+<div class="task">📦 Record any harvest and sales</div></div>
+</section>
+
+<section id="diary" class="page"><h2>📋 Daily Diary</h2><form id="df">
+<div class="row"><div><label>Date</label><input id="dd" type="date" required></div><div><label>Temperature °C</label><input id="dt" type="number" step=".1"></div><div><label>Humidity %</label><input id="dh" type="number"></div><div><label>Bags checked</label><input id="db" type="number"></div></div>
+<label>Condition</label><textarea id="dc" placeholder="Mycelium / casing / pins / mushrooms"></textarea>
+<label>Watering / misting</label><textarea id="dw"></textarea><label>Problem / contamination</label><textarea id="dp"></textarea>
+<label>Notes</label><textarea id="dn"></textarea><button class="btn">Save entry</button></form><div id="diaryTable" style="margin-top:12px"></div></section>
+
+<section id="harvest" class="page"><h2>🍄 Harvest & Sales</h2><form id="hf"><div class="row">
+<div><label>Date</label><input id="hd" type="date" required></div><div><label>Quantity kg</label><input id="hk" type="number" step=".01" required></div>
+<div><label>Price ₹/kg</label><input id="hp" type="number" step=".01" required></div><div><label>Buyer</label><input id="hb"></div></div>
+<button class="btn">Save harvest</button></form><div id="harvestTable" style="margin-top:12px"></div></section>
+
+<section id="expenses" class="page"><h2>💰 Expenses</h2><form id="ef"><div class="row">
+<div><label>Date</label><input id="ed" type="date" required></div><div><label>Category</label><select id="ec"><option>Compost</option><option>Spawn</option><option>Casing</option><option>Electricity</option><option>Labour</option><option>Packaging</option><option>Transport</option><option>Equipment</option><option>Other</option></select></div><div><label>Amount ₹</label><input id="ea" type="number" step=".01" required></div></div>
+<label>Note</label><input id="en"><button class="btn">Save expense</button></form><div id="expenseTable" style="margin-top:12px"></div></section>
+
+<section id="buyers" class="page"><h2>🛒 Buyers</h2><form id="bf"><div class="row">
+<div><label>Name</label><input id="bn" required></div><div><label>Phone</label><input id="bp"></div><div><label>Type</label><select id="bt"><option>Shop</option><option>Hotel</option><option>Restaurant</option><option>Wholesaler</option><option>Direct customer</option></select></div></div>
+<label>Notes</label><input id="bo"><button class="btn">Save buyer</button></form><div id="buyerTable" style="margin-top:12px"></div></section>
+
+<section id="settings" class="page"><h2>⚙️ Batch Settings</h2><form id="sf"><div class="row">
+<div><label>Batch name</label><input id="sn"></div><div><label>Bags</label><input id="sb" type="number"></div><div><label>Start date</label><input id="ss" type="date"></div><div><label>Target yield kg/bag</label><input id="sy" type="number" step=".01"></div></div>
+<button class="btn">Save settings</button><button type="button" class="btn secondary" id="export">Export backup</button>
+</form><p class="muted">Data is stored on this device. Export a backup regularly. Cloud sync can be added in a future version.</p></section>
+</main>
+<script>
+const KEY="mushroomFarmPWA";
+let D=JSON.parse(localStorage.getItem(KEY)||"null")||{batch:{name:"Batch 001",bags:400,start:new Date().toISOString().slice(0,10),yield:.8},diary:[],harvest:[],expenses:[],buyers:[]};
+const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
+function save(){localStorage.setItem(KEY,JSON.stringify(D));render()}
+function money(n){return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2})}
+function table(head,rows){if(!rows.length)return '<div class="card muted">No records yet.</div>';return '<div style="overflow:auto"><table><thead><tr>'+head.map(x=>"<th>"+x+"</th>").join("")+'</tr></thead><tbody>'+rows.map(r=>"<tr>"+r.map(x=>"<td>"+String(x??"").replaceAll("<","&lt;")+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>"}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.page).classList.add("active");});
+["dd","hd","ed"].forEach(x=>$(x).value=today());
+$("df").onsubmit=e=>{e.preventDefault();D.diary.unshift({date:dd.value,temp:dt.value,hum:dh.value,bags:db.value,condition:dc.value,water:dw.value,problem:dp.value,notes:dn.value});e.target.reset();dd.value=today();save()};
+$("hf").onsubmit=e=>{e.preventDefault();D.harvest.unshift({date:hd.value,kg:+hk.value,price:+hp.value,buyer:hb.value});e.target.reset();hd.value=today();save()};
+$("ef").onsubmit=e=>{e.preventDefault();D.expenses.unshift({date:ed.value,cat:ec.value,amount:+ea.value,note:en.value});e.target.reset();ed.value=today();save()};
+$("bf").onsubmit=e=>{e.preventDefault();D.buyers.unshift({name:bn.value,phone:bp.value,type:bt.value,note:bo.value});e.target.reset();save()};
+$("sf").onsubmit=e=>{e.preventDefault();D.batch={name:sn.value,bags:+sb.value,start:ss.value,yield:+sy.value};save();alert("Saved")};
+$("export").onclick=()=>{let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:"application/json"}));a.download="mushroom-farm-backup.json";a.click()};
+function render(){
+let kg=D.harvest.reduce((s,x)=>s+x.kg,0),sales=D.harvest.reduce((s,x)=>s+x.kg*x.price,0),cost=D.expenses.reduce((s,x)=>s+x.amount,0);
+let day=Math.max(1,Math.floor((new Date()-new Date(D.batch.start+"T00:00:00"))/86400000)+1),target=D.batch.bags*D.batch.yield,pct=target?Math.min(100,kg/target*100):0;
+$("bags").textContent=D.batch.bags+" bags";$("day").textContent="Day "+day;$("kg").textContent=kg.toFixed(2)+" kg";$("sales").textContent=money(sales);$("cost").textContent=money(cost);$("profit").textContent=money(sales-cost);$("bar").style.width=pct+"%";$("targetText").textContent=kg.toFixed(2)+" / "+target.toFixed(2)+" kg ("+pct.toFixed(0)+"%)";
+$("diaryTable").innerHTML=table(["Date","Temp","Humidity","Bags","Condition","Problem"],D.diary.map(x=>[x.date,x.temp?x.temp+"°C":"",x.hum?x.hum+"%":"",x.bags,x.condition,x.problem]));
+$("harvestTable").innerHTML=table(["Date","Kg","₹/kg","Sale","Buyer"],D.harvest.map(x=>[x.date,x.kg.toFixed(2),money(x.price),money(x.kg*x.price),x.buyer]));
+$("expenseTable").innerHTML=table(["Date","Category","Amount","Note"],D.expenses.map(x=>[x.date,x.cat,money(x.amount),x.note]));
+$("buyerTable").innerHTML=table(["Name","Phone","Type","Notes"],D.buyers.map(x=>[x.name,x.phone,x.type,x.note]));
+sn.value=D.batch.name;sb.value=D.batch.bags;ss.value=D.batch.start;sy.value=D.batch.yield;
+}
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+render();
+</script>
+</body></html>
